@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
-from .parser import parse, parse_iso_datetime
+from .parser import parse, parse_iso_datetime, extract_paren_groups
 from .types import Warning, Scheme, Settings, ItemNode
 
 VALID_DATE_FORMATS = [
@@ -115,6 +115,27 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
         # still runs.
         skip_date_format_checks = item.metadata.due is not None
 
+        # Groups that mix tokens with other words are text (see parser). Their
+        # dates are never due dates, so they take no part in duplicate detection;
+        # an explicit `due`/`~`/priority token in one is likely a mistake, so say so.
+        text_group_starts: set[int] = set()
+        for g in extract_paren_groups(raw_line, 0):
+            if not g.ignored_tokens:
+                continue
+            text_group_starts.add(g.start)
+            explicit = any(
+                t.type == 'priority' or (t.type == 'due' and re.match(r'(?i)^(due\b|~)', t.raw))
+                for t in g.ignored_tokens
+            )
+            if explicit:
+                warnings.append(Warning(
+                    code='TOKENS_IN_TEXT',
+                    message=f'"({g.content})" mixes tokens with other words, so it is read as text and its tokens are ignored. Put the tokens in their own parentheses.',
+                    line=item.line,
+                    column=g.start + 1,
+                    span=(item.item_span[0] + g.start, item.item_span[0] + g.end),
+                ))
+
         # Check for Misc section (only relevant for the misc file)
         if is_misc_file and item.type == 'heading':
             if misc_section_line is not None:
@@ -199,6 +220,8 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
             all_due_dates: list[tuple[str, tuple[int, int]]] = []
             if item.metadata.due_start is None:
                 for p_match in paren_pattern.finditer(raw_line):
+                    if p_match.start() in text_group_starts:
+                        continue
                     p_content = p_match.group(1)
                     p_start = item.item_span[0] + p_match.start()
 

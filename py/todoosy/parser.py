@@ -483,6 +483,26 @@ def parse_tokens_in_paren_group(content: str, group_start: int, now: Optional[Re
 
         i += 1
 
+    # A group is metadata only when every word in it belongs to a token. One
+    # other word makes the whole group text (`(bought 2026-09-17, not yet
+    # installed)` is a note, not a due date): it yields no tokens and is kept
+    # verbatim. What was recognized is reported as `ignored_tokens` for the linter.
+    covered = set(skip)
+    for t in tokens:
+        for j in range(len(parts)):
+            if abs_start(j) >= t.start and abs_end(j) <= t.end:
+                covered.add(j)
+    has_other_words = any(p != '~' and j not in covered for j, p in enumerate(parts))
+    if has_other_words and tokens:
+        return ParenGroup(
+            start=group_start,
+            end=group_start + len(content) + 2,
+            content=content,
+            tokens=[],
+            has_recognized_tokens=False,
+            ignored_tokens=tokens,
+        )
+
     return ParenGroup(
         start=group_start,
         end=group_start + len(content) + 2,

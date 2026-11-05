@@ -591,6 +591,25 @@ describe('parseTokensInParenGroup', () => {
     expect(result.hasRecognizedTokens).toBe(false);
   });
 
+  test('treats a group with any other word as text', () => {
+    const result = parseTokensInParenGroup('bought 2026-09-17, not yet installed', 0);
+    expect(result.tokens).toHaveLength(0);
+    expect(result.hasRecognizedTokens).toBe(false);
+    expect(result.ignoredTokens?.map(t => t.type)).toEqual(['due']);
+  });
+
+  test('treats relative dates, estimates and progress words in a note as text', () => {
+    for (const content of ['look again in 2 weeks', 'took 2h last time', 'done with the hinges', 'met him Jan 15', 'talked today']) {
+      expect(parseTokensInParenGroup(content, 0).tokens).toHaveLength(0);
+    }
+  });
+
+  test('keeps a group made only of tokens as metadata', () => {
+    const result = parseTokensInParenGroup('p1, 2026-11-20 2h in progress #home', 0);
+    expect(result.tokens.map(t => t.type)).toEqual(['priority', 'due', 'estimate', 'progress', 'hashtag']);
+    expect(result.ignoredTokens).toBeUndefined();
+  });
+
   test('preserves content in result', () => {
     const result = parseTokensInParenGroup('p2, 1h', 0);
     expect(result.content).toBe('p2, 1h');

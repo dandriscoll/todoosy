@@ -91,7 +91,9 @@ Rules:
 - Tokens are **case-insensitive**
 - Tokens within parentheses are **whitespace and/or comma separated**
 - Multiple parentheses groups in a single item are combined into a **token bag**
+- A parentheses group is metadata only when **every** word in it is part of a recognized token
 - Parentheses containing NO recognized tokens are treated as normal text
+- Parentheses containing recognized tokens **and** any other word are also normal text: none of their tokens apply. `(bought 2026-09-17, not yet installed)` is a note, not a due date. To add metadata next to a note, put the tokens in their own parentheses: `(bought 2026-09-17) (due 2026-11-14)`
 - Parsers MUST NOT modify or strip non-metadata parentheses
 
 #### 4.2 Recognized Token Forms
@@ -601,6 +603,19 @@ Focus on customer retention and new feature development.
 - Line 1: `(CEO)` contains no recognized tokens → normal text
 - Line 2: `(see issue #45)` contains no recognized tokens → normal text
 - Line 3: `(and Jones)` is normal text; `(p1)` is metadata → token bag: `{priority: 1}`
+
+### Example 6b: Notes That Contain Tokens
+
+```markdown
+- Install camera (bought 2026-09-17, not yet installed)
+- Fix gate (done with the hinges, frame still loose) (p2)
+- Review reminders (maybe due 2026-09-12)
+```
+
+**Interpretation:**
+- Line 1: the group has words that are not tokens, so it is normal text; the item has no due date
+- Line 2: `(done with the hinges, frame still loose)` is normal text, so the item is not done; `(p2)` is metadata → `{priority: 2}`
+- Line 3: normal text, so no due date; linters SHOULD warn (`TOKENS_IN_TEXT`) because `due 2026-09-12` was probably meant as metadata
 
 ### Example 7: Misc Section at EOF
 

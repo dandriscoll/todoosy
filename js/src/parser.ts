@@ -499,6 +499,28 @@ function parseTokensInParenGroupImpl(content: string, groupStart: number, now: R
     }
   }
 
+  // A group is metadata only when every word in it belongs to a token. One
+  // other word makes the whole group text (`(bought 2026-09-17, not yet
+  // installed)` is a note, not a due date): it yields no tokens and is kept
+  // verbatim. What was recognized is reported as `ignoredTokens` for the linter.
+  const covered = new Set<number>(skipIndices);
+  for (const t of tokens) {
+    for (let j = 0; j < parts.length; j++) {
+      if (absStart(j) >= t.start && absEnd(j) <= t.end) covered.add(j);
+    }
+  }
+  const hasOtherWords = parts.some((p, j) => p !== '~' && !covered.has(j));
+  if (hasOtherWords && tokens.length > 0) {
+    return {
+      start: groupStart,
+      end: groupStart + content.length + 2,
+      content,
+      tokens: [],
+      hasRecognizedTokens: false,
+      ignoredTokens: tokens,
+    };
+  }
+
   return {
     start: groupStart,
     end: groupStart + content.length + 2,

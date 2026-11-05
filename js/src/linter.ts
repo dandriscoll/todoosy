@@ -2,7 +2,7 @@
  * Todoosy Linter
  */
 
-import { parse, parseISODateTime, type ParseOptions } from './parser.js';
+import { parse, parseISODateTime, extractParenGroups, type ParseOptions } from './parser.js';
 import type { Warning, LintResult, Scheme } from './types.js';
 
 const VALID_DATE_FORMATS = [
@@ -125,6 +125,26 @@ export function lint(text: string, scheme?: Scheme, filename?: string, options?:
     // the parser is both more correct and avoids divergence between the two.
     const skipDateFormatChecks = item.metadata.due !== null;
 
+    // Groups that mix tokens with other words are text (see parser). Their
+    // dates are never due dates, so they take no part in duplicate detection;
+    // an explicit `due`/`~`/priority token in one is likely a mistake, so say so.
+    const textGroupStarts = new Set<number>();
+    for (const g of extractParenGroups(rawLine, 0)) {
+      if (!g.ignoredTokens) continue;
+      textGroupStarts.add(g.start);
+      const explicit = g.ignoredTokens.some(t =>
+        t.type === 'priority' || (t.type === 'due' && /^(due\b|~)/i.test(t.raw)));
+      if (explicit) {
+        warnings.push({
+          code: 'TOKENS_IN_TEXT',
+          message: `"(${g.content})" mixes tokens with other words, so it is read as text and its tokens are ignored. Put the tokens in their own parentheses.`,
+          line: item.line,
+          column: g.start + 1,
+          span: [item.item_span[0] + g.start, item.item_span[0] + g.end],
+        });
+      }
+    }
+
     // Check for invalid date formats in parentheses
     const parenMatches = rawLine.matchAll(/\(([^)]+)\)/g);
     for (const match of parenMatches) {
@@ -200,6 +220,7 @@ export function lint(text: string, scheme?: Scheme, filename?: string, options?:
       if (item.metadata.due_start === null) {
       const allParenMatches = rawLine.matchAll(/\(([^)]+)\)/g);
       for (const pMatch of allParenMatches) {
+        if (textGroupStarts.has(pMatch.index || 0)) continue;
         const pContent = pMatch[1];
         const pStart = item.item_span[0] + (pMatch.index || 0);
         const matchedPositions = new Set<number>();

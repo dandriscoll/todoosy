@@ -1,0 +1,187 @@
+{
+  "items": [
+    {
+      "id": "0",
+      "type": "heading",
+      "title_text": "Home",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "id": "1",
+      "type": "list",
+      "title_text": "Install dashcam (bought 2026-09-17, not yet installed)",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "2",
+      "type": "list",
+      "title_text": "Call Bob (met him Jan 15 at the conference)",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "3",
+      "type": "list",
+      "title_text": "Check notes (look again in 2 weeks)",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "4",
+      "type": "list",
+      "title_text": "Fix gate (done with the hinges, frame still loose)",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "5",
+      "type": "list",
+      "title_text": "Replace filter (bought 2026-09-17, not yet installed)",
+      "metadata": {
+        "due": "2026-11-14",
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "6",
+      "type": "list",
+      "title_text": "Review reminders (maybe due 2026-09-12)",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "7",
+      "type": "list",
+      "title_text": "Order parts",
+      "metadata": {
+        "due": "2026-11-20",
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": 1,
+        "estimate_minutes": 120,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "8",
+      "type": "list",
+      "title_text": "Call John (CEO)",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "9",
+      "type": "heading",
+      "title_text": "Misc",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    }
+  ],
+  "root_ids": [
+    "0",
+    "9"
+  ]
+}

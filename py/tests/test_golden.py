@@ -491,3 +491,29 @@ class TestDueTimes:
     def test_two_timed_dues_warn_duplicate(self):
         codes = [w.code for w in lint('# A\n\n- T (due 2026-03-15T09:00, due 2026-03-16T10:00)\n\n# Misc\n').warnings]
         assert 'DUPLICATE_DUE_DATE' in codes
+
+
+class TestTextParens:
+    """A paren group with any word that is not a token is text, not metadata."""
+
+    def test_note_with_date_is_not_a_due_date(self):
+        from todoosy.parser import parse_tokens_in_paren_group
+        g = parse_tokens_in_paren_group('bought 2026-09-17, not yet installed', 0)
+        assert g.tokens == []
+        assert g.has_recognized_tokens is False
+        assert [t.type for t in g.ignored_tokens] == ['due']
+
+    def test_relative_dates_estimates_progress_in_a_note_are_text(self):
+        from todoosy.parser import parse_tokens_in_paren_group
+        for content in ['look again in 2 weeks', 'took 2h last time', 'done with the hinges', 'met him Jan 15', 'talked today']:
+            assert parse_tokens_in_paren_group(content, 0).tokens == []
+
+    def test_group_of_only_tokens_stays_metadata(self):
+        from todoosy.parser import parse_tokens_in_paren_group
+        g = parse_tokens_in_paren_group('p1, 2026-11-20 2h in progress #home', 0)
+        assert [t.type for t in g.tokens] == ['priority', 'due', 'estimate', 'progress', 'hashtag']
+        assert g.ignored_tokens == []
+
+    def test_formatter_keeps_the_note(self):
+        line = '- Install camera (bought 2026-09-17, not yet installed)\n\n# Misc\n'
+        assert format(line) == line

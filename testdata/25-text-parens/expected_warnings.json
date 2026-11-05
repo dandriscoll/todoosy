@@ -1,0 +1,14 @@
+{
+  "warnings": [
+    {
+      "code": "TOKENS_IN_TEXT",
+      "message": "\"(maybe due 2026-09-12)\" mixes tokens with other words, so it is read as text and its tokens are ignored. Put the tokens in their own parentheses.",
+      "line": 8,
+      "column": 20,
+      "span": [
+        294,
+        316
+      ]
+    }
+  ]
+}

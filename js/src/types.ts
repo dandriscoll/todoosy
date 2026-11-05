@@ -126,4 +126,6 @@ export interface ParenGroup {
   content: string;
   tokens: ParsedToken[];
   hasRecognizedTokens: boolean;
+  /** Tokens found in a group that also holds other words. Such a group is text, so these are not applied. */
+  ignoredTokens?: ParsedToken[];
 }

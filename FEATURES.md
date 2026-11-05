@@ -60,6 +60,8 @@
 - `queryUpcoming` items carry `due_time`; untimed items sort before timed ones on the same day.
 - New export `parseISODateTime` (JS) / `parse_iso_datetime` (Python).
 - Linter no longer reports the minutes of a time ending in `Z` as an invalid estimate.
+- A parentheses group is metadata only when every word in it is a token. A group with any other word is text, kept verbatim: `(bought 2026-09-17, not yet installed)` is no longer read as a due date, and the formatter no longer deletes its words. The same holds for relative dates, estimates and progress words written inside a note.
+- New lint warning `TOKENS_IN_TEXT` when such a text group contains a `due`, `~<date>` or priority token, which is now ignored (for example `(maybe due 2026-09-12)`). Dates in text groups no longer trigger `DUPLICATE_DUE_DATE`.
 
 ## 2026-04-27
 - Added `today` and `tomorrow` keyword resolution (timezone-aware, parse-time, never persisted as keywords)

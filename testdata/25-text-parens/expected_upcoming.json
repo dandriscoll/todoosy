@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "id": "5",
+      "due": "2026-11-14",
+      "due_time": null,
+      "priority": null,
+      "path": "Home > Replace filter (bought 2026-09-17, not yet installed)",
+      "item_span": [
+        202,
+        274
+      ]
+    },
+    {
+      "id": "7",
+      "due": "2026-11-20",
+      "due_time": null,
+      "priority": 1,
+      "path": "Home > Order parts",
+      "item_span": [
+        317,
+        351
+      ]
+    }
+  ]
+}

@@ -122,3 +122,5 @@ class ParenGroup:
     content: str
     tokens: list[ParsedToken] = field(default_factory=list)
     has_recognized_tokens: bool = False
+    # Tokens found in a group that also holds other words. Such a group is text, so these are not applied.
+    ignored_tokens: list[ParsedToken] = field(default_factory=list)
