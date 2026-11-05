@@ -4,7 +4,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { parse, format, lint, queryUpcoming, queryMisc, parseScheme, parseSettings, parseTokensInParenGroup, extractParenGroups } from './index.js';
+import { parse, format, lint, queryUpcoming, queryMisc, parseScheme, parseSettings, parseTokensInParenGroup, extractParenGroups, parseISODateTime } from './index.js';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -86,6 +86,9 @@ describe('Todoosy Golden Tests', () => {
         if ('due_soft' in expected.metadata) {
           expect(actual.metadata.due_soft).toBe(expected.metadata.due_soft);
         }
+        // Fixtures without these keys predate due times; their items must all be day-only.
+        expect(actual.metadata.due_time).toBe(expected.metadata.due_time ?? null);
+        expect(actual.metadata.due_start_time).toBe(expected.metadata.due_start_time ?? null);
         expect(actual.metadata.priority).toBe(expected.metadata.priority);
         expect(actual.metadata.estimate_minutes).toBe(expected.metadata.estimate_minutes);
         expect(actual.metadata.progress).toBe(expected.metadata.progress);
@@ -160,6 +163,7 @@ describe('Todoosy Golden Tests', () => {
         const expected = (expectedUpcoming as any).items[i];
 
         expect(actual.due).toBe(expected.due);
+        expect(actual.due_time).toBe(expected.due_time ?? null);
         expect(actual.priority).toBe(expected.priority);
         if (expected.priority_label) {
           expect(actual.priority_label).toBe(expected.priority_label);
@@ -254,7 +258,8 @@ describe('Parser Edge Cases', () => {
   });
 
   test('parses soft text dates with tilde prefix', () => {
-    const { ast } = parse('- Task (due ~Jan 30)');
+    // Pinned: year inference otherwise rolls a past month into next year.
+    const { ast } = parse('- Task (due ~Jan 30)', { now: new Date('2026-01-10T12:00:00Z') });
     expect(ast.items[0].metadata.due).toBe('2026-01-30');
     expect(ast.items[0].metadata.due_soft).toBe(true);
   });
@@ -266,7 +271,7 @@ describe('Parser Edge Cases', () => {
   });
 
   test('parses standalone soft text dates with tilde prefix', () => {
-    const { ast } = parse('- Task (~Feb 15)');
+    const { ast } = parse('- Task (~Feb 15)', { now: new Date('2026-01-10T12:00:00Z') });
     expect(ast.items[0].metadata.due).toBe('2026-02-15');
     expect(ast.items[0].metadata.due_soft).toBe(true);
   });
@@ -275,6 +280,44 @@ describe('Parser Edge Cases', () => {
     const { ast } = parse('- Task (due 2026-01-20)');
     expect(ast.items[0].metadata.due).toBe('2026-01-20');
     expect(ast.items[0].metadata.due_soft).toBeNull();
+  });
+});
+
+describe('Due times', () => {
+  test('a date with no time has no time, never midnight', () => {
+    for (const src of ['- T (due 2026-03-15)', '- T (due today)', '- T (due Mar 15 2026)', '- T (2026-03-15)']) {
+      const { ast } = parse(src);
+      expect(ast.items[0].metadata.due).not.toBeNull();
+      expect(ast.items[0].metadata.due_time).toBeNull();
+      expect(format(src)).not.toContain('T00:00');
+    }
+  });
+
+  test('an explicit midnight is kept as a time', () => {
+    const { ast } = parse('- T (due 2026-03-15T00:00)');
+    expect(ast.items[0].metadata.due).toBe('2026-03-15');
+    expect(ast.items[0].metadata.due_time).toBe('00:00');
+  });
+
+  test.each([
+    ['2026-03-15T24:00'], ['2026-03-15T14:60'], ['2026-03-15T14:00:60'],
+    ['2026-03-15T14:00+15:00'], ['2026-03-15T14:00+05:60'], ['2026-03-15T1400'], ['2026-03-15T14'],
+  ])('rejects %s rather than reading it as a bare date', (value) => {
+    const { ast } = parse(`- T (due ${value})`);
+    expect(ast.items[0].metadata.due).toBeNull();
+    expect(ast.items[0].metadata.due_time).toBeNull();
+  });
+
+  test('parseISODateTime normalises the offset and the T', () => {
+    expect(parseISODateTime('2026-3-5t07:05')).toEqual({ date: '2026-03-05', time: '07:05' });
+    expect(parseISODateTime('2026-03-05T07:05-0700')).toEqual({ date: '2026-03-05', time: '07:05-07:00' });
+    expect(parseISODateTime('2026-03-05T07:05:09z')).toEqual({ date: '2026-03-05', time: '07:05:09Z' });
+    expect(parseISODateTime('2026-03-05')).toBeNull();
+  });
+
+  test('two timed dues still raise the duplicate warning', () => {
+    const codes = lint('# A\n\n- T (due 2026-03-15T09:00, due 2026-03-16T10:00)\n\n# Misc\n').warnings.map(w => w.code);
+    expect(codes).toContain('DUPLICATE_DUE_DATE');
   });
 });
 

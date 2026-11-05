@@ -2,7 +2,7 @@
 Todoosy - Markdown-based todo system
 """
 
-from .parser import parse, ParseResult
+from .parser import parse, parse_iso_datetime, ParseResult
 from .formatter import format
 from .linter import lint, LintResult
 from .query import (
@@ -41,6 +41,7 @@ from .types import (
 )
 
 __all__ = [
+    'parse_iso_datetime',
     'parse',
     'ParseResult',
     'format',

@@ -1,0 +1,243 @@
+{
+  "items": [
+    {
+      "id": "0",
+      "type": "heading",
+      "level": 1,
+      "title_text": "Tasks",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11"
+      ]
+    },
+    {
+      "id": "1",
+      "type": "list",
+      "title_text": "Day only",
+      "metadata": {
+        "due": "2026-03-15",
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "2",
+      "type": "list",
+      "title_text": "Timed",
+      "metadata": {
+        "due": "2026-03-15",
+        "due_time": "14:00",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "3",
+      "type": "list",
+      "title_text": "Timed seconds",
+      "metadata": {
+        "due": "2026-03-15",
+        "due_time": "09:30:15",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "4",
+      "type": "list",
+      "title_text": "Timed UTC",
+      "metadata": {
+        "due": "2026-03-15",
+        "due_time": "14:00Z",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "5",
+      "type": "list",
+      "title_text": "Timed offset",
+      "metadata": {
+        "due": "2026-03-15",
+        "due_time": "14:00-06:00",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": 1,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "6",
+      "type": "list",
+      "title_text": "Compact offset",
+      "metadata": {
+        "due": "2026-03-15",
+        "due_time": "08:00+05:30",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "7",
+      "type": "list",
+      "title_text": "Hour offset",
+      "metadata": {
+        "due": "2026-03-16",
+        "due_time": "08:00+05:00",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "8",
+      "type": "list",
+      "title_text": "Standalone timed",
+      "metadata": {
+        "due": "2026-03-14",
+        "due_time": "17:00",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "9",
+      "type": "list",
+      "title_text": "Soft timed",
+      "metadata": {
+        "due": "2026-03-14",
+        "due_time": "12:00",
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": true,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "10",
+      "type": "list",
+      "title_text": "Timed span",
+      "metadata": {
+        "due": "2026-03-17",
+        "due_time": "17:00",
+        "due_start": "2026-03-17",
+        "due_start_time": "09:00",
+        "due_soft": true,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "11",
+      "type": "list",
+      "title_text": "Bad hour (due 2026-03-15T25:00)",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    },
+    {
+      "id": "12",
+      "type": "heading",
+      "level": 1,
+      "title_text": "Misc",
+      "metadata": {
+        "due": null,
+        "due_time": null,
+        "due_start": null,
+        "due_start_time": null,
+        "due_soft": null,
+        "priority": null,
+        "estimate_minutes": null,
+        "progress": null
+      },
+      "comments": [],
+      "children": []
+    }
+  ],
+  "root_ids": [
+    "0",
+    "12"
+  ]
+}

@@ -5,6 +5,7 @@ Todoosy Golden Tests - Using shared test files
 import json
 import os
 from pathlib import Path
+from datetime import datetime, timezone
 
 import pytest
 
@@ -91,6 +92,9 @@ class TestParser:
                 assert actual.metadata.due_start == expected['metadata']['due_start'], f"Item {i} due_start mismatch"
             if 'due_soft' in expected['metadata']:
                 assert actual.metadata.due_soft == expected['metadata']['due_soft'], f"Item {i} due_soft mismatch"
+            # Fixtures without these keys predate due times; their items must all be day-only.
+            assert actual.metadata.due_time == expected['metadata'].get('due_time'), f"Item {i} due_time mismatch"
+            assert actual.metadata.due_start_time == expected['metadata'].get('due_start_time'), f"Item {i} due_start_time mismatch"
             assert actual.metadata.priority == expected['metadata']['priority'], f"Item {i} priority mismatch"
             assert actual.metadata.estimate_minutes == expected['metadata']['estimate_minutes'], f"Item {i} estimate mismatch"
             assert actual.comments == expected['comments'], f"Item {i} comments mismatch"
@@ -151,6 +155,7 @@ class TestQueryUpcoming:
 
         for actual, expected in zip(result.items, expected_upcoming['items']):
             assert actual.due == expected['due']
+            assert actual.due_time == expected.get('due_time')
             assert actual.priority == expected['priority']
             if 'priority_label' in expected:
                 assert actual.priority_label == expected['priority_label']
@@ -317,7 +322,8 @@ dd/mm/yyyy
         assert result.ast.items[0].metadata.due_soft is True
 
     def test_soft_text_date_with_tilde_prefix(self):
-        result = parse('- Task (due ~Jan 30)')
+        # Pinned: year inference otherwise rolls a past month into next year.
+        result = parse('- Task (due ~Jan 30)', now=datetime(2026, 1, 10, 12, tzinfo=timezone.utc))
         assert result.ast.items[0].metadata.due == '2026-01-30'
         assert result.ast.items[0].metadata.due_soft is True
 
@@ -327,7 +333,7 @@ dd/mm/yyyy
         assert result.ast.items[0].metadata.due_soft is True
 
     def test_standalone_soft_text_date_with_tilde_prefix(self):
-        result = parse('- Task (~Feb 15)')
+        result = parse('- Task (~Feb 15)', now=datetime(2026, 1, 10, 12, tzinfo=timezone.utc))
         assert result.ast.items[0].metadata.due == '2026-02-15'
         assert result.ast.items[0].metadata.due_soft is True
 
@@ -452,3 +458,36 @@ value
 ''')
         assert 'Empty Setting' not in settings.extended
         assert settings.extended['Non-empty Setting'] == 'value'
+
+
+class TestDueTimes:
+    def test_date_without_time_has_no_time(self):
+        for src in ['- T (due 2026-03-15)', '- T (due today)', '- T (due Mar 15 2026)', '- T (2026-03-15)']:
+            meta = parse(src).ast.items[0].metadata
+            assert meta.due is not None
+            assert meta.due_time is None
+            assert 'T00:00' not in format(src)
+
+    def test_explicit_midnight_is_kept(self):
+        meta = parse('- T (due 2026-03-15T00:00)').ast.items[0].metadata
+        assert (meta.due, meta.due_time) == ('2026-03-15', '00:00')
+
+    @pytest.mark.parametrize('value', [
+        '2026-03-15T24:00', '2026-03-15T14:60', '2026-03-15T14:00:60',
+        '2026-03-15T14:00+15:00', '2026-03-15T14:00+05:60', '2026-03-15T1400', '2026-03-15T14',
+    ])
+    def test_rejects_invalid_time(self, value):
+        meta = parse(f'- T (due {value})').ast.items[0].metadata
+        assert meta.due is None
+        assert meta.due_time is None
+
+    def test_parse_iso_datetime_normalises(self):
+        from todoosy import parse_iso_datetime
+        assert parse_iso_datetime('2026-3-5t07:05') == ('2026-03-05', '07:05')
+        assert parse_iso_datetime('2026-03-05T07:05-0700') == ('2026-03-05', '07:05-07:00')
+        assert parse_iso_datetime('2026-03-05T07:05:09z') == ('2026-03-05', '07:05:09Z')
+        assert parse_iso_datetime('2026-03-05') is None
+
+    def test_two_timed_dues_warn_duplicate(self):
+        codes = [w.code for w in lint('# A\n\n- T (due 2026-03-15T09:00, due 2026-03-16T10:00)\n\n# Misc\n').warnings]
+        assert 'DUPLICATE_DUE_DATE' in codes

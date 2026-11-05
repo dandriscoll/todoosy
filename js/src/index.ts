@@ -2,7 +2,7 @@
  * Todoosy - Markdown-based todo system
  */
 
-export { parse, parseTokensInParenGroup, extractParenGroups } from './parser.js';
+export { parse, parseTokensInParenGroup, extractParenGroups, parseISODateTime } from './parser.js';
 export type { ParseResult, ParseOptions } from './parser.js';
 export { resolveNow, resolveKeyword, tryParseRelative } from './relative-date.js';
 export type { ResolvedNow } from './relative-date.js';

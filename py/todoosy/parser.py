@@ -60,6 +60,49 @@ def infer_year(month: int, day: int, now: ResolvedNow) -> int:
     return today_y
 
 
+# ISO 8601 date-time: YYYY-MM-DDTHH:MM[:SS][Z|±HH[:MM]|±HHMM]. The date part allows 1-digit
+# month/day like parse_iso_date; the time part is strict.
+ISO_DATETIME_REGEX = re.compile(
+    r'^(\d{4})-(\d{1,2})-(\d{1,2})[Tt](\d{2}):(\d{2})(?::(\d{2}))?([Zz]|[+-]\d{2}(?::?\d{2})?)?$'
+)
+
+
+def parse_iso_datetime(date_str: str) -> Optional[tuple[str, str]]:
+    """Parse an ISO 8601 date-time token into (date, time of day).
+
+    The time is `HH:MM` or `HH:MM:SS` as written, followed by the offset
+    normalised to `Z` or `±HH:MM` when one was given. Out-of-range fields
+    (hour 24+, minute or second 60+, offset hour 15+) return None so the token
+    is not silently read as a bare date.
+    """
+    m = ISO_DATETIME_REGEX.match(date_str)
+    if not m:
+        return None
+    y, mo, d, hh, mm, ss, off = m.groups()
+    if int(hh) > 23 or int(mm) > 59:
+        return None
+    if ss is not None and int(ss) > 59:
+        return None
+    offset = ''
+    if off is not None:
+        if off in ('Z', 'z'):
+            offset = 'Z'
+        else:
+            digits = off[1:].replace(':', '')
+            oh = digits[:2]
+            om = digits[2:4] if len(digits) > 2 else '00'
+            if int(oh) > 14 or int(om) > 59:
+                return None
+            offset = f"{off[0]}{oh}:{om}"
+    time = f"{hh}:{mm}" + (f":{ss}" if ss is not None else '') + offset
+    return f"{y}-{mo.zfill(2)}-{d.zfill(2)}", time
+
+
+def with_time(date_str: str, time: Optional[str]) -> str:
+    """A date, plus `T<time>` only when a time was written. A date-only value stays date-only."""
+    return f"{date_str}T{time}" if time else date_str
+
+
 def parse_iso_date(date_str: str) -> Optional[str]:
     iso_match = re.match(r'^(\d{4})-(\d{1,2})-(\d{1,2})$', date_str)
     if iso_match:
@@ -157,26 +200,36 @@ def parse_text_date(parts: list[str], start_idx: int, now: ResolvedNow) -> Optio
     return None
 
 
-def try_parse_single_date(parts: list[str], start_idx: int, now: ResolvedNow) -> Optional[tuple[str, int]]:
-    """Try keyword | ISO/slash | text date | relative offset starting at parts[start_idx]."""
+def try_parse_single_date(
+    parts: list[str], start_idx: int, now: ResolvedNow
+) -> Optional[tuple[str, int, Optional[str]]]:
+    """Try ISO date-time | keyword | ISO/slash | text date | relative offset starting at parts[start_idx].
+
+    Returns (date, parts consumed, time of day or None). A date with no time
+    carries no time: it is never defaulted to midnight.
+    """
     if start_idx >= len(parts):
         return None
 
+    dt = parse_iso_datetime(parts[start_idx])
+    if dt is not None:
+        return dt[0], 1, dt[1]
+
     kw = resolve_keyword(parts[start_idx], now)
     if kw is not None:
-        return kw, 1
+        return kw, 1, None
 
     iso = parse_iso_date(parts[start_idx])
     if iso is not None:
-        return iso, 1
+        return iso, 1, None
 
     text = parse_text_date(parts, start_idx, now)
     if text is not None:
-        return text
+        return text[0], text[1], None
 
     rel = try_parse_relative(parts, start_idx, now)
     if rel is not None:
-        return rel
+        return rel[0], rel[1], None
 
     return None
 
@@ -247,7 +300,7 @@ def parse_tokens_in_paren_group(content: str, group_start: int, now: Optional[Re
         if part == '~':
             inner = try_parse_single_date(parts, i + 1, now)
             if inner is not None:
-                date_str, consumed = inner
+                date_str, consumed, inner_time = inner
                 end_index = i + consumed  # last consumed index = i + consumed (since parsed parts span [i+1, i+consumed])
                 for j in range(i + 1, end_index + 1):
                     skip.add(j)
@@ -259,6 +312,7 @@ def parse_tokens_in_paren_group(content: str, group_start: int, now: Optional[Re
                     start=abs_start(i),
                     end=abs_end(end_index),
                     soft=True,
+                    time=inner_time,
                 ))
                 i = end_index + 1
                 continue
@@ -276,19 +330,23 @@ def parse_tokens_in_paren_group(content: str, group_start: int, now: Optional[Re
             if first is None:
                 i += 1
                 continue
-            first_date, first_consumed = first
+            first_date, first_consumed, first_time = first
             end_index = cursor + first_consumed - 1
             date_start: Optional[str] = None
             due_date = first_date
+            due_time = first_time
+            start_time: Optional[str] = None
             is_soft = is_soft_prefix
 
             # Span continuation: <date>~<date>
             if end_index + 1 < len(parts) and parts[end_index + 1] == '~':
                 second = try_parse_single_date(parts, end_index + 2, now)
                 if second is not None and not is_soft_prefix:
-                    second_date, second_consumed = second
+                    second_date, second_consumed, second_time = second
                     date_start = first_date
+                    start_time = first_time
                     due_date = second_date
+                    due_time = second_time
                     end_index = end_index + 1 + second_consumed
                     is_soft = True
 
@@ -303,6 +361,8 @@ def parse_tokens_in_paren_group(content: str, group_start: int, now: Optional[Re
                 end=abs_end(end_index),
                 soft=is_soft if is_soft else None,
                 date_start=date_start,
+                time=due_time,
+                start_time=start_time,
             ))
             i = end_index + 1
             continue
@@ -385,18 +445,22 @@ def parse_tokens_in_paren_group(content: str, group_start: int, now: Optional[Re
         # standalone date / relative / span
         first = try_parse_single_date(parts, i, now)
         if first is not None:
-            first_date, first_consumed = first
+            first_date, first_consumed, first_time = first
             end_index = i + first_consumed - 1
             date_start = None
             due_date = first_date
+            due_time = first_time
+            start_time = None
             is_soft = False
 
             if end_index + 1 < len(parts) and parts[end_index + 1] == '~':
                 second = try_parse_single_date(parts, end_index + 2, now)
                 if second is not None:
-                    second_date, second_consumed = second
+                    second_date, second_consumed, second_time = second
                     date_start = first_date
+                    start_time = first_time
                     due_date = second_date
+                    due_time = second_time
                     end_index = end_index + 1 + second_consumed
                     is_soft = True
 
@@ -411,6 +475,8 @@ def parse_tokens_in_paren_group(content: str, group_start: int, now: Optional[Re
                 end=abs_end(end_index),
                 soft=is_soft if is_soft else None,
                 date_start=date_start,
+                time=due_time,
+                start_time=start_time,
             ))
             i = end_index + 1
             continue
@@ -474,6 +540,8 @@ def build_metadata(groups: list[ParenGroup]) -> ItemMetadata:
             metadata.due = str(token.value)
             metadata.due_start = token.date_start
             metadata.due_soft = token.soft
+            metadata.due_time = token.time
+            metadata.due_start_time = token.start_time
         elif token.type == 'priority':
             metadata.priority = int(token.value)
         elif token.type == 'estimate':

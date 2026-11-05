@@ -2,7 +2,7 @@
  * Todoosy Linter
  */
 
-import { parse, type ParseOptions } from './parser.js';
+import { parse, parseISODateTime, type ParseOptions } from './parser.js';
 import type { Warning, LintResult, Scheme } from './types.js';
 
 const VALID_DATE_FORMATS = [
@@ -52,6 +52,10 @@ function isValidDate(dateStr: string): boolean {
 
   // Check standard formats
   if (VALID_DATE_FORMATS.some(regex => regex.test(normalizedDateStr))) {
+    return true;
+  }
+  // ISO date-time with a valid time of day (and optional offset)
+  if (parseISODateTime(normalizedDateStr) !== null) {
     return true;
   }
   // Check text date format (Month Day [Year])
@@ -375,8 +379,9 @@ export function lint(text: string, scheme?: Scheme, filename?: string, options?:
         });
       }
 
-      // Check for invalid estimate tokens (e.g., 5q)
-      const invalidEstimates = content.matchAll(/\b(\d+)([a-zA-Z])(?![mhdMHD])\b/gi);
+      // Check for invalid estimate tokens (e.g., 5q). Digits after `:` are the
+      // minutes/seconds of a time of day (`T14:00Z`), not an estimate.
+      const invalidEstimates = content.matchAll(/(?<!:)\b(\d+)([a-zA-Z])(?![mhdMHD])\b/gi);
       for (const ieMatch of invalidEstimates) {
         const unit = ieMatch[2].toLowerCase();
         // Allow relative-date single-letter units `w` (week) and `y` (year)

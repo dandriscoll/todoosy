@@ -11,6 +11,11 @@ class ItemMetadata:
     due: Optional[str] = None
     due_start: Optional[str] = None  # Start of a date span. Non-null only when input was `start~end`.
     due_soft: Optional[bool] = None
+    # Time of day for `due`, when one was written: `HH:MM` or `HH:MM:SS`, optionally followed by a UTC
+    # offset (`Z` or `±HH:MM`). None means the item is due on that DAY, with no time; it never defaults
+    # to midnight.
+    due_time: Optional[str] = None
+    due_start_time: Optional[str] = None  # Time of day for `due_start`, same shape as `due_time`.
     priority: Optional[int] = None
     estimate_minutes: Optional[int] = None
     progress: Optional[str] = None
@@ -59,6 +64,7 @@ class UpcomingItem:
     path: str
     item_span: tuple[int, int]
     priority_label: Optional[str] = None
+    due_time: Optional[str] = None
 
 
 @dataclass
@@ -105,6 +111,8 @@ class ParsedToken:
     end: int
     soft: Optional[bool] = None       # Only for 'due' tokens - indicates a soft/flexible date
     date_start: Optional[str] = None  # Only for 'due' tokens - non-null when source was `start~end`
+    time: Optional[str] = None        # Only for 'due' tokens - time of day of `value`, when written
+    start_time: Optional[str] = None  # Only for 'due' tokens - time of day of `date_start`, when written
 
 
 @dataclass

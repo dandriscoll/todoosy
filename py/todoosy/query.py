@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
-from .parser import parse
+from .parser import parse, with_time as _with_time
 from .types import AST, ItemNode, UpcomingItem, MiscItem, Scheme, Settings
 
 
@@ -58,11 +58,18 @@ def query_upcoming(text: str, scheme: Optional[Scheme] = None,
             upcoming_item = UpcomingItem(
                 id=item.id,
                 due=item.metadata.due,
+                due_time=item.metadata.due_time,
                 priority=item.metadata.priority,
                 path=build_path(item.id, ast),
                 item_span=item.item_span,
             )
-            sort_anchor[item.id] = item.metadata.due_start or item.metadata.due
+            # Timed anchors sort after the bare date on the same day, so day-only
+            # items lead that day, then timed ones by wall-clock time as written.
+            if item.metadata.due_start:
+                anchor = _with_time(item.metadata.due_start, item.metadata.due_start_time)
+            else:
+                anchor = _with_time(item.metadata.due, item.metadata.due_time)
+            sort_anchor[item.id] = anchor
 
             if scheme and item.metadata.priority is not None:
                 label = scheme.priorities.get(str(item.metadata.priority))

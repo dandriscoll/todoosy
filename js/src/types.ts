@@ -6,6 +6,11 @@ export interface ItemMetadata {
   due: string | null;
   due_start: string | null;     // Start of a date span. Non-null only when input was `start~end`.
   due_soft: boolean | null;
+  // Time of day for `due`, when one was written: `HH:MM` or `HH:MM:SS`, optionally followed by a UTC
+  // offset (`Z` or `±HH:MM`). Null means the item is due on that DAY, with no time; it never defaults
+  // to midnight.
+  due_time: string | null;
+  due_start_time: string | null; // Time of day for `due_start`, same shape as `due_time`.
   priority: number | null;
   estimate_minutes: number | null;
   progress: string | null;
@@ -50,6 +55,7 @@ export interface LintResult {
 export interface UpcomingItem {
   id: string;
   due: string;
+  due_time: string | null;
   priority: number | null;
   priority_label?: string;
   path: string;
@@ -110,6 +116,8 @@ export interface ParsedToken {
   end: number;
   soft?: boolean;       // Only for 'due' tokens - indicates a soft/flexible date
   dateStart?: string;   // Only for 'due' tokens - non-null when source was `start~end` (this is the start ISO date).
+  time?: string;        // Only for 'due' tokens - time of day of `value`, when written (see ItemMetadata.due_time).
+  startTime?: string;   // Only for 'due' tokens - time of day of `dateStart`, when written.
 }
 
 export interface ParenGroup {

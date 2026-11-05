@@ -7,6 +7,7 @@
 - Supports multiple date formats: ISO (`YYYY-MM-DD`), US (`MM/DD/YYYY`, `MM/DD/YY`), and text dates
 - `today` and `tomorrow` keywords resolve to concrete dates at parse time, using the configured timezone
 - Relative offsets resolve to concrete dates: `2w`, `in 2 weeks`, `two months`, `twenty-one days`, etc. (1–31 number-words supported)
+- Due times: an ISO date-time token (`2026-03-15T14:00`, `...T14:00:30`, `...T14:00Z`, `...T14:00-06:00`) sets `due_time` (and `due_start_time` for a span start); a date with no time keeps `due_time: null` and is never defaulted to midnight
 - Soft/flexible dates via `~` — point form (`~Apr 27`) for a soft target, span form (`Apr 24~Apr 27`) for a window during which the task should be on the user's radar
 - Calendar-aware month/year arithmetic (Jan 31 + 1 month → Feb 28/29)
 - Builds item hierarchy from heading levels and list indentation
@@ -52,6 +53,13 @@
 ---
 
 # Changelog
+
+## v0.3.8 (2026-11-04)
+
+- Due dates accept a time of day with an optional UTC offset: `due 2026-03-15T14:00`, `due 2026-03-15T14:00-06:00`. New metadata fields `due_time` and `due_start_time`; `due` still holds the `YYYY-MM-DD` day. Untimed dates are never given a default time.
+- `queryUpcoming` items carry `due_time`; untimed items sort before timed ones on the same day.
+- New export `parseISODateTime` (JS) / `parse_iso_datetime` (Python).
+- Linter no longer reports the minutes of a time ending in `Z` as an invalid estimate.
 
 ## 2026-04-27
 - Added `today` and `tomorrow` keyword resolution (timezone-aware, parse-time, never persisted as keywords)

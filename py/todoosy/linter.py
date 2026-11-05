@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
-from .parser import parse
+from .parser import parse, parse_iso_datetime
 from .types import Warning, Scheme, Settings, ItemNode
 
 VALID_DATE_FORMATS = [
@@ -70,6 +70,9 @@ def is_valid_date(date_str: str) -> bool:
 
     # Check standard formats
     if any(regex.match(normalized_date_str) for regex in VALID_DATE_FORMATS):
+        return True
+    # ISO date-time with a valid time of day (and optional offset)
+    if parse_iso_datetime(normalized_date_str) is not None:
         return True
     # Check text date format (Month Day [Year])
     match = TEXT_DATE_REGEX.match(normalized_date_str)
@@ -254,8 +257,9 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
                     span=(token_start, token_start + len(ip_match.group(0))),
                 ))
 
-            # Check for invalid estimate tokens (e.g., 5q)
-            invalid_estimate_pattern = re.compile(r'\b(\d+)([a-zA-Z])(?![mhdMHD])\b', re.IGNORECASE)
+            # Check for invalid estimate tokens (e.g., 5q). Digits after `:` are the
+            # minutes/seconds of a time of day (`T14:00Z`), not an estimate.
+            invalid_estimate_pattern = re.compile(r'(?<!:)\b(\d+)([a-zA-Z])(?![mhdMHD])\b', re.IGNORECASE)
             for ie_match in invalid_estimate_pattern.finditer(content):
                 unit = ie_match.group(2).lower()
                 # Allow `w`/`y` (relative-date single-letter units) alongside m/h/d.

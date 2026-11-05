@@ -16,17 +16,23 @@ function parseMiscLocation(misc: string): { filename: string; heading: string } 
   };
 }
 
+// A date, plus `T<time>` only when a time was written. A date-only value stays date-only.
+function withTime(date: string, time: string | null | undefined): string {
+  return time ? `${date}T${time}` : date;
+}
+
 function formatMetadata(metadata: ItemMetadata): string {
   const parts: string[] = [];
 
   if (metadata.due) {
+    const due = withTime(metadata.due, metadata.due_time);
     if (metadata.due_start) {
       // Span form: `due start~end`. The `~` between dates carries the soft semantics;
       // a leading `~` is never used in conjunction with a span.
-      parts.push(`due ${metadata.due_start}~${metadata.due}`);
+      parts.push(`due ${withTime(metadata.due_start, metadata.due_start_time)}~${due}`);
     } else {
       const softPrefix = metadata.due_soft ? '~' : '';
-      parts.push(`due ${softPrefix}${metadata.due}`);
+      parts.push(`due ${softPrefix}${due}`);
     }
   }
 

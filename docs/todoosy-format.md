@@ -201,6 +201,33 @@ Year inference for text dates without year:
 
 Parsers MUST normalize all date formats to ISO 8601 (`YYYY-MM-DD`) internally
 
+###### Due Times
+
+A due date may carry a time of day, written as a single ISO 8601 date-time token anywhere an ISO date is accepted (after `due`, after `~`, either side of a span, or standalone):
+
+```
+YYYY-MM-DDTHH:MM[:SS][offset]
+offset := Z | ±HH:MM | ±HHMM | ±HH
+```
+
+| Input | `due` | `due_time` | Formatted |
+|-------|-------|------------|-----------|
+| `due 2026-03-15` | `2026-03-15` | `null` | `due 2026-03-15` |
+| `due 2026-03-15T14:00` | `2026-03-15` | `14:00` | `due 2026-03-15T14:00` |
+| `due 2026-03-15T09:30:15` | `2026-03-15` | `09:30:15` | `due 2026-03-15T09:30:15` |
+| `due 2026-03-15T14:00z` | `2026-03-15` | `14:00Z` | `due 2026-03-15T14:00Z` |
+| `due 2026-03-15T08:00+0530` | `2026-03-15` | `08:00+05:30` | `due 2026-03-15T08:00+05:30` |
+| `due 2026-03-17T09:00~2026-03-17T17:00` | `2026-03-17` | `17:00` (`due_start_time` `09:00`) | unchanged |
+
+Rules:
+- A date with no time has **no time**. Parsers MUST store `due_time: null` and MUST NOT default it to midnight: "due on the 15th" and "due at 00:00 on the 15th" are different things. An explicit `T00:00` is kept as the time `00:00`.
+- The offset is optional. Without one, the time is wall-clock time with no zone attached. With one, it is normalised to `Z` or `±HH:MM`.
+- `due` always holds the `YYYY-MM-DD` day as written; the time and offset never shift it to another day.
+- `due_start_time` holds the time of a span's start, under the same rules.
+- A token with an out-of-range time (hour 24 or more, minute or second 60 or more, offset hour 15 or more) is not a date: it is not recognised, and the linter reports `INVALID_DATE_FORMAT`.
+- `queryUpcoming` sorts a day's untimed items before its timed ones, and timed ones by the time as written.
+- Keywords, text dates and relative offsets do not take a time.
+
 ##### Priority
 
 Format: `pN` where N is a non-negative integer

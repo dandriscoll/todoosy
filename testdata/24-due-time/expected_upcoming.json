@@ -1,0 +1,74 @@
+{
+  "items": [
+    {
+      "id": "9",
+      "due": "2026-03-14",
+      "due_time": "12:00",
+      "priority": null,
+      "path": "Tasks > Soft timed"
+    },
+    {
+      "id": "8",
+      "due": "2026-03-14",
+      "due_time": "17:00",
+      "priority": null,
+      "path": "Tasks > Standalone timed"
+    },
+    {
+      "id": "1",
+      "due": "2026-03-15",
+      "due_time": null,
+      "priority": null,
+      "path": "Tasks > Day only"
+    },
+    {
+      "id": "6",
+      "due": "2026-03-15",
+      "due_time": "08:00+05:30",
+      "priority": null,
+      "path": "Tasks > Compact offset"
+    },
+    {
+      "id": "3",
+      "due": "2026-03-15",
+      "due_time": "09:30:15",
+      "priority": null,
+      "path": "Tasks > Timed seconds"
+    },
+    {
+      "id": "2",
+      "due": "2026-03-15",
+      "due_time": "14:00",
+      "priority": null,
+      "path": "Tasks > Timed"
+    },
+    {
+      "id": "5",
+      "due": "2026-03-15",
+      "due_time": "14:00-06:00",
+      "priority": 1,
+      "path": "Tasks > Timed offset"
+    },
+    {
+      "id": "4",
+      "due": "2026-03-15",
+      "due_time": "14:00Z",
+      "priority": null,
+      "path": "Tasks > Timed UTC"
+    },
+    {
+      "id": "7",
+      "due": "2026-03-16",
+      "due_time": "08:00+05:00",
+      "priority": null,
+      "path": "Tasks > Hour offset"
+    },
+    {
+      "id": "10",
+      "due": "2026-03-17",
+      "due_time": "17:00",
+      "priority": null,
+      "path": "Tasks > Timed span"
+    }
+  ]
+}

@@ -48,6 +48,7 @@ export function queryUpcoming(text: string, scheme?: Scheme, options?: ParseOpti
       const upcomingItem: UpcomingItem = {
         id: item.id,
         due: item.metadata.due,
+        due_time: item.metadata.due_time ?? null,
         priority: item.metadata.priority,
         path: buildPath(item.id, ast),
         item_span: item.item_span,
@@ -70,7 +71,13 @@ export function queryUpcoming(text: string, scheme?: Scheme, options?: ParseOpti
   const sortAnchor = new Map<string, string>();
   for (const item of ast.items) {
     if (item.metadata.due) {
-      sortAnchor.set(item.id, item.metadata.due_start ?? item.metadata.due);
+      // Timed anchors sort after the bare date on the same day (`2026-03-15` <
+      // `2026-03-15T09:00`), so day-only items lead that day, then timed ones by
+      // wall-clock time as written.
+      const anchor = item.metadata.due_start
+        ? (item.metadata.due_start_time ? `${item.metadata.due_start}T${item.metadata.due_start_time}` : item.metadata.due_start)
+        : (item.metadata.due_time ? `${item.metadata.due}T${item.metadata.due_time}` : item.metadata.due);
+      sortAnchor.set(item.id, anchor);
     }
   }
 
@@ -79,7 +86,10 @@ export function queryUpcoming(text: string, scheme?: Scheme, options?: ParseOpti
   // 2. Priority ascending (lower is higher priority, nulls last)
   // 3. Document order (by item_span start)
   items.sort((a, b) => {
-    const dateCompare = sortAnchor.get(a.id)!.localeCompare(sortAnchor.get(b.id)!);
+    const aAnchor = sortAnchor.get(a.id)!;
+    const bAnchor = sortAnchor.get(b.id)!;
+    // Code-point order, matching the Python implementation's string comparison.
+    const dateCompare = aAnchor < bAnchor ? -1 : aAnchor > bAnchor ? 1 : 0;
     if (dateCompare !== 0) return dateCompare;
 
     // Priority comparison (null treated as infinity)

@@ -114,6 +114,41 @@ function parseISODate(dateStr: string): string | null {
   return null;
 }
 
+// ISO 8601 date-time: YYYY-MM-DDTHH:MM[:SS][Z|±HH[:MM]|±HHMM]. The date part allows 1-digit
+// month/day like parseISODate; the time part is strict.
+const ISO_DATETIME_REGEX = /^(\d{4})-(\d{1,2})-(\d{1,2})[Tt](\d{2}):(\d{2})(?::(\d{2}))?([Zz]|[+-]\d{2}(?::?\d{2})?)?$/;
+
+/**
+ * Parse an ISO 8601 date-time token into its date and its time of day.
+ * The time is returned as `HH:MM` or `HH:MM:SS` (as written), followed by the
+ * offset normalised to `Z` or `±HH:MM` when one was given. Out-of-range
+ * fields (hour 24+, minute or second 60+, offset hour 15+) return null so the
+ * token is not silently read as a bare date.
+ */
+export function parseISODateTime(dateStr: string): { date: string; time: string } | null {
+  const m = dateStr.match(ISO_DATETIME_REGEX);
+  if (!m) return null;
+  const [, y, mo, d, hh, mm, ss, off] = m;
+  if (parseInt(hh, 10) > 23 || parseInt(mm, 10) > 59) return null;
+  if (ss !== undefined && parseInt(ss, 10) > 59) return null;
+  let offset = '';
+  if (off !== undefined) {
+    if (off === 'Z' || off === 'z') {
+      offset = 'Z';
+    } else {
+      const digits = off.slice(1).replace(':', '');
+      const oh = digits.slice(0, 2);
+      const om = digits.length > 2 ? digits.slice(2, 4) : '00';
+      if (parseInt(oh, 10) > 14 || parseInt(om, 10) > 59) return null;
+      offset = `${off[0]}${oh}:${om}`;
+    }
+  }
+  return {
+    date: `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`,
+    time: `${hh}:${mm}${ss !== undefined ? `:${ss}` : ''}${offset}`,
+  };
+}
+
 function parseTextDate(parts: string[], startIdx: number, now: ResolvedNow): { date: string; partsConsumed: number } | null {
   if (startIdx + 1 >= parts.length) return null;
 
@@ -174,8 +209,13 @@ function parseTextDate(parts: string[], startIdx: number, now: ResolvedNow): { d
  * Try to parse a single date (keyword | ISO/slash | text date | relative offset)
  * starting at parts[startIdx]. Returns the date and parts consumed, or null.
  */
-function tryParseSingleDate(parts: string[], startIdx: number, now: ResolvedNow): { date: string; partsConsumed: number } | null {
+function tryParseSingleDate(parts: string[], startIdx: number, now: ResolvedNow): { date: string; partsConsumed: number; time?: string } | null {
   if (startIdx >= parts.length) return null;
+
+  // ISO date-time (single token). A date with no time carries no time: it is
+  // never defaulted to midnight.
+  const dt = parseISODateTime(parts[startIdx]);
+  if (dt !== null) return { date: dt.date, time: dt.time, partsConsumed: 1 };
 
   // Keywords
   const kw = resolveKeyword(parts[startIdx], now);
@@ -282,6 +322,7 @@ function parseTokensInParenGroupImpl(content: string, groupStart: number, now: R
           start: absStart(startIndex),
           end: absEnd(endIndex),
           soft: true,
+          time: inner.time,
         });
         continue;
       }
@@ -304,6 +345,8 @@ function parseTokensInParenGroupImpl(content: string, groupStart: number, now: R
       let endIndex = cursor + first.partsConsumed - 1;
       let dateStart: string | null = null;
       let dueDate = first.date;
+      let dueTime = first.time;
+      let startTime: string | undefined;
       let isSoft = isSoftPrefix;
 
       // Span continuation: `<date>~<date>`
@@ -315,7 +358,9 @@ function parseTokensInParenGroupImpl(content: string, groupStart: number, now: R
             // Fall through with the first date only.
           } else {
             dateStart = first.date;
+            startTime = first.time;
             dueDate = second.date;
+            dueTime = second.time;
             endIndex = endIndex + 1 + second.partsConsumed; // skip the `~` and the second date's parts
             isSoft = true; // span implies soft
           }
@@ -334,6 +379,8 @@ function parseTokensInParenGroupImpl(content: string, groupStart: number, now: R
         end: absEnd(endIndex),
         soft: isSoft || undefined,
         dateStart: dateStart ?? undefined,
+        time: dueTime,
+        startTime,
       });
       continue;
     }
@@ -419,13 +466,17 @@ function parseTokensInParenGroupImpl(content: string, groupStart: number, now: R
       let endIndex = i + first.partsConsumed - 1;
       let dateStart: string | null = null;
       let dueDate = first.date;
+      let dueTime = first.time;
+      let startTime: string | undefined;
       let isSoft = false;
 
       if (endIndex + 1 < parts.length && parts[endIndex + 1] === '~') {
         const second = tryParseSingleDate(parts, endIndex + 2, now);
         if (second !== null) {
           dateStart = first.date;
+          startTime = first.time;
           dueDate = second.date;
+          dueTime = second.time;
           endIndex = endIndex + 1 + second.partsConsumed;
           isSoft = true;
         }
@@ -441,6 +492,8 @@ function parseTokensInParenGroupImpl(content: string, groupStart: number, now: R
         end: absEnd(endIndex),
         soft: isSoft || undefined,
         dateStart: dateStart ?? undefined,
+        time: dueTime,
+        startTime,
       });
       continue;
     }
@@ -506,6 +559,8 @@ function buildMetadata(groups: ParenGroup[]): ItemMetadata {
     due: null,
     due_start: null,
     due_soft: null,
+    due_time: null,
+    due_start_time: null,
     priority: null,
     estimate_minutes: null,
     progress: null,
@@ -522,6 +577,8 @@ function buildMetadata(groups: ParenGroup[]): ItemMetadata {
         metadata.due = token.value as string;
         metadata.due_start = token.dateStart ?? null;
         metadata.due_soft = token.soft ?? null;
+        metadata.due_time = token.time ?? null;
+        metadata.due_start_time = token.startTime ?? null;
         break;
       case 'priority':
         metadata.priority = token.value as number;

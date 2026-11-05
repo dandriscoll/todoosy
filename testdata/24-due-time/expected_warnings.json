@@ -1,0 +1,14 @@
+{
+  "warnings": [
+    {
+      "code": "INVALID_DATE_FORMAT",
+      "message": "Invalid due date format: 2026-03-15T25:00",
+      "line": 13,
+      "column": 13,
+      "span": [
+        419,
+        435
+      ]
+    }
+  ]
+}

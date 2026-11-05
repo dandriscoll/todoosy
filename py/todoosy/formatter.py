@@ -4,7 +4,7 @@ Todoosy Formatter
 
 from datetime import datetime
 from typing import Optional
-from .parser import parse
+from .parser import parse, with_time as _with_time
 from .types import ItemNode, ItemMetadata, Scheme, Settings
 
 
@@ -21,13 +21,14 @@ def format_metadata(metadata: ItemMetadata) -> str:
     parts: list[str] = []
 
     if metadata.due:
+        due = _with_time(metadata.due, metadata.due_time)
         if metadata.due_start:
             # Span form: `due start~end`. The `~` between dates carries the soft semantics;
             # a leading `~` is never used in conjunction with a span.
-            parts.append(f"due {metadata.due_start}~{metadata.due}")
+            parts.append(f"due {_with_time(metadata.due_start, metadata.due_start_time)}~{due}")
         else:
             soft_prefix = '~' if metadata.due_soft else ''
-            parts.append(f"due {soft_prefix}{metadata.due}")
+            parts.append(f"due {soft_prefix}{due}")
 
     if metadata.progress:
         parts.append(metadata.progress)
