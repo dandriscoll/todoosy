@@ -208,3 +208,6 @@ __marimo__/
 # Local agent/tooling state — never commit
 .devbox/
 .claude/
+
+# JavaScript dependencies (install with `npm ci` in js/)
+js/node_modules/

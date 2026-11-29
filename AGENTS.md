@@ -42,7 +42,7 @@ Supported tokens: `due DATE`, `~` (soft date prefix), `p0`–`pN` (priority), ti
 
 Both implementations share golden test cases in `testdata/`. Each case has `input.md` and expected output files for AST, formatting, warnings, and queries.
 
-- JS: `cd js && npm test`
+- JS: `cd js && npm ci && npm test` (dependencies come from `package-lock.json`; `node_modules` is not tracked)
 - Python: `cd py && pytest`
 
 ## Feature Documentation
