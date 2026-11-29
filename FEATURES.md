@@ -54,6 +54,10 @@
 
 # Changelog
 
+## Unreleased
+
+- Python `todoosy.__version__` now reports the installed package version (from package metadata) instead of a fixed string.
+
 ## v0.3.8 (2026-11-04)
 
 - Due dates accept a time of day with an optional UTC offset: `due 2026-03-15T14:00`, `due 2026-03-15T14:00-06:00`. New metadata fields `due_time` and `due_start_time`; `due` still holds the `YYYY-MM-DD` day. Untimed dates are never given a default time.
