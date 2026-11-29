@@ -49,6 +49,25 @@ VALID_FORMATTING_STYLES = {'roomy', 'balanced', 'tight'}
 VALID_HASHTAG_REGEX = re.compile(r'^#[a-zA-Z][a-zA-Z0-9_-]*$')
 HASHTAG_LIKE_REGEX = re.compile(r'#[^\s,)]*')
 
+# Patterns lint() applies to every item, compiled once at import.
+_PAREN_PATTERN = re.compile(r'\(([^)]+)\)')
+# Text date: due [~]Month Day [Year] (Year can be 2 or 4 digits, ~ for soft dates)
+_TEXT_DUE_PATTERN = re.compile(
+    r'\bdue\s+(~?(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|october|oct|november|nov|december|dec)\s+\d{1,2}(?:\s+\d{2,4})?)',
+    re.IGNORECASE
+)
+# Day-first text date: due [~]Day Month [Year] (Year can be 2 or 4 digits, ~ for soft dates)
+_TEXT_DUE_DAY_FIRST_PATTERN = re.compile(
+    r'\bdue\s+(~?\d{1,2}\s+(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|october|oct|november|nov|december|dec)(?:\s+\d{2,4})?)',
+    re.IGNORECASE
+)
+# Standard date formats (single token), with optional ~ prefix for soft dates
+_DUE_PATTERN = re.compile(r'\bdue\s+(~?[^\s,)]+)', re.IGNORECASE)
+# Priority-like tokens that are not valid priorities (e.g., pX); excludes hashtags
+_INVALID_PRIORITY_PATTERN = re.compile(r'(?<!#)\bp([a-zA-Z][^\s,)]*)', re.IGNORECASE)
+# Estimate-like tokens with an unknown unit (e.g., 5q); digits after `:` are a time of day
+_INVALID_ESTIMATE_PATTERN = re.compile(r'(?<!:)\b(\d+)([a-zA-Z])(?![mhdMHD])\b', re.IGNORECASE)
+
 
 @dataclass
 class LintResult:
@@ -146,24 +165,13 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
                 misc_section_span = item.item_span
 
         # Check for invalid date formats in parentheses
-        paren_pattern = re.compile(r'\(([^)]+)\)')
-        for match in paren_pattern.finditer(raw_line):
+        for match in _PAREN_PATTERN.finditer(raw_line):
             content = match.group(1)
             paren_start = item.item_span[0] + match.start()
 
             # Check for due dates - try text date format first (captures more), then standard format
-            # Text date: due [~]Month Day [Year] (Year can be 2 or 4 digits, ~ for soft dates)
-            text_due_pattern = re.compile(
-                r'\bdue\s+(~?(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|october|oct|november|nov|december|dec)\s+\d{1,2}(?:\s+\d{2,4})?)',
-                re.IGNORECASE
-            )
-            # Day-first text date: due [~]Day Month [Year] (Year can be 2 or 4 digits, ~ for soft dates)
-            text_due_day_first_pattern = re.compile(
-                r'\bdue\s+(~?\d{1,2}\s+(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|october|oct|november|nov|december|dec)(?:\s+\d{2,4})?)',
-                re.IGNORECASE
-            )
             text_due_indices: set[int] = set()
-            for text_due_match in text_due_pattern.finditer(content):
+            for text_due_match in _TEXT_DUE_PATTERN.finditer(content):
                 text_due_indices.add(text_due_match.start())
                 date_str = text_due_match.group(1)
                 if not is_valid_date(date_str) and not skip_date_format_checks:
@@ -175,7 +183,7 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
                         column=token_start - item.item_span[0] + 1,
                         span=(token_start + 4, token_start + 4 + len(date_str)),
                     ))
-            for text_due_match in text_due_day_first_pattern.finditer(content):
+            for text_due_match in _TEXT_DUE_DAY_FIRST_PATTERN.finditer(content):
                 text_due_indices.add(text_due_match.start())
                 date_str = text_due_match.group(1)
                 if not is_valid_date(date_str) and not skip_date_format_checks:
@@ -190,8 +198,7 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
 
             # Standard date formats (single token)
             # Allow optional ~ prefix for soft dates
-            due_pattern = re.compile(r'\bdue\s+(~?[^\s,)]+)', re.IGNORECASE)
-            for due_match in due_pattern.finditer(content):
+            for due_match in _DUE_PATTERN.finditer(content):
                 # Skip if this was already matched as a text date
                 if due_match.start() in text_due_indices:
                     continue
@@ -219,28 +226,28 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
             # contains two dates; skip duplicate detection for span items.
             all_due_dates: list[tuple[str, tuple[int, int]]] = []
             if item.metadata.due_start is None:
-                for p_match in paren_pattern.finditer(raw_line):
+                for p_match in _PAREN_PATTERN.finditer(raw_line):
                     if p_match.start() in text_group_starts:
                         continue
                     p_content = p_match.group(1)
                     p_start = item.item_span[0] + p_match.start()
 
                     text_due_positions: set[int] = set()
-                    for tdm in text_due_pattern.finditer(p_content):
+                    for tdm in _TEXT_DUE_PATTERN.finditer(p_content):
                         ds = tdm.group(1)
                         if is_valid_date(ds):
                             text_due_positions.add(tdm.start())
                             d_start = p_start + 1 + tdm.start()
                             all_due_dates.append((ds, (d_start, d_start + len(tdm.group(0)))))
 
-                    for tdm in text_due_day_first_pattern.finditer(p_content):
+                    for tdm in _TEXT_DUE_DAY_FIRST_PATTERN.finditer(p_content):
                         ds = tdm.group(1)
                         if is_valid_date(ds):
                             text_due_positions.add(tdm.start())
                             d_start = p_start + 1 + tdm.start()
                             all_due_dates.append((ds, (d_start, d_start + len(tdm.group(0)))))
 
-                    for dm in due_pattern.finditer(p_content):
+                    for dm in _DUE_PATTERN.finditer(p_content):
                         if dm.start() in text_due_positions:
                             continue
                         ds = dm.group(1)
@@ -266,8 +273,7 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
 
             # Check for invalid priority tokens (e.g., pX)
             # Use negative lookbehind to exclude hashtags (e.g., #personal)
-            invalid_priority_pattern = re.compile(r'(?<!#)\bp([a-zA-Z][^\s,)]*)', re.IGNORECASE)
-            for ip_match in invalid_priority_pattern.finditer(content):
+            for ip_match in _INVALID_PRIORITY_PATTERN.finditer(content):
                 # Skip if this is "progress" (part of "in progress" progress state)
                 if ip_match.group(0).lower() == 'progress':
                     continue
@@ -282,8 +288,7 @@ def lint(text: str, scheme: Optional[Scheme] = None, filename: Optional[str] = N
 
             # Check for invalid estimate tokens (e.g., 5q). Digits after `:` are the
             # minutes/seconds of a time of day (`T14:00Z`), not an estimate.
-            invalid_estimate_pattern = re.compile(r'(?<!:)\b(\d+)([a-zA-Z])(?![mhdMHD])\b', re.IGNORECASE)
-            for ie_match in invalid_estimate_pattern.finditer(content):
+            for ie_match in _INVALID_ESTIMATE_PATTERN.finditer(content):
                 unit = ie_match.group(2).lower()
                 # Allow `w`/`y` (relative-date single-letter units) alongside m/h/d.
                 if unit not in ('m', 'h', 'd', 'w', 'y'):
