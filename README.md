@@ -144,6 +144,7 @@ const scheme = parseScheme(schemeText);
 
 ```bash
 cd js
+npm ci
 npm test
 ```
 
@@ -230,6 +231,10 @@ To add a new test case:
 2. Add `input.md` with the test input
 3. Add expected output files
 4. Run tests in both JS and Python to verify
+
+## Releasing
+
+Releases to npm and PyPI are published by the maintainer with `scripts/publish`, which checks that both packages carry the same version and runs both test suites before uploading (use `--dry-run` to build and test without publishing). There is no automated release pipeline; for a small library with a single maintainer, a manual, deliberate publish step is the intended process.
 
 ## License
 
