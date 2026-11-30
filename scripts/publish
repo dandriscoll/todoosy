@@ -145,11 +145,10 @@ publish_javascript() {
     # Clean previous builds
     rm -rf dist/
 
-    # Install dependencies if needed
-    if [[ ! -d "node_modules" ]]; then
-        log "Installing npm dependencies..."
-        npm install
-    fi
+    # Install dependencies from the lockfile (clean install every time, so a
+    # stale or partial node_modules can't break the build)
+    log "Installing npm dependencies..."
+    npm ci
 
     # Run tests
     if [[ "$SKIP_TESTS" == false ]]; then
